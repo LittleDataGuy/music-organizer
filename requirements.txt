@@ -1,0 +1,7 @@
+mutagen>=1.45.0
+
+# Optional: for .rar file support
+# rarfile>=4.0
+
+# Optional: for .7z file support
+# py7zr>=0.20.0
