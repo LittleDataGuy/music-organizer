@@ -11,6 +11,7 @@ import shutil
 import tempfile
 import zipfile
 import tarfile
+import hashlib
 from pathlib import Path
 from mutagen import File as MutagenFile
 from mutagen.easyid3 import EasyID3
@@ -37,6 +38,10 @@ EXTRACT_ARCHIVES = True
 
 # Set to True to also copy cover images to album folders
 PROCESS_COVERS = True
+
+# Set to True to scan TARGET_DIR for duplicate audio files and remove them
+# Duplicates are detected by file content hash (safe: won't delete unique files)
+DEDUPLICATE = False
 
 # =============================================================================
 
@@ -971,6 +976,81 @@ def organize_music(source_dir: str, output_dir: str, copy_mode: bool = False, dr
         print(f"  Errors: {total_errors}")
 
 
+def file_hash(file_path: Path, block_size: int = 65536) -> str:
+    """Compute MD5 hash of a file's contents."""
+    h = hashlib.md5()
+    with open(file_path, 'rb') as f:
+        for block in iter(lambda: f.read(block_size), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def deduplicate_music(target_dir: str, dry_run: bool = False):
+    """
+    Scan target_dir for files created by the duplicate-rename logic (e.g. song_1.flac).
+    For each such file, check if the original (song.flac) exists in the same folder.
+    If both hash identically, delete the suffixed copy.
+    Only hashes the small set of suffixed files and their originals — fast.
+    """
+    target_path = Path(target_dir).resolve()
+    if not target_path.exists():
+        print(f"Error: Target directory '{target_path}' does not exist.")
+        return
+
+    print(f"\nScanning for duplicates in: {target_path}")
+    if dry_run:
+        print("[DRY RUN] No files will be deleted.\n")
+
+    # Find all audio files whose stem ends with _<number>
+    suffix_pattern = re.compile(r'^(.+)_(\d+)$')
+    suffixed = [
+        p for p in target_path.rglob('*')
+        if p.is_file()
+        and p.suffix.lower() in AUDIO_EXTENSIONS
+        and suffix_pattern.match(p.stem)
+    ]
+
+    if not suffixed:
+        print("No suffixed duplicate candidates found.")
+        return
+
+    print(f"Found {len(suffixed)} candidate file(s) with numeric suffixes.\n")
+
+    total_removed = 0
+    total_bytes_saved = 0
+
+    for dup in suffixed:
+        m = suffix_pattern.match(dup.stem)
+        original_stem = m.group(1)
+        original = dup.parent / (original_stem + dup.suffix)
+
+        if not original.exists():
+            # Original is gone; this file is the only copy — skip
+            continue
+
+        try:
+            if file_hash(dup) == file_hash(original):
+                size = dup.stat().st_size
+                rel = dup.relative_to(target_path)
+                orig_rel = original.relative_to(target_path)
+                print(f"  KEEP:   {orig_rel}")
+                print(f"  DELETE: {rel}  ({size / 1024 / 1024:.1f} MB)")
+                if not dry_run:
+                    dup.unlink()
+                total_removed += 1
+                total_bytes_saved += size
+                print()
+            else:
+                print(f"  SKIP (different content): {dup.relative_to(target_path)}")
+        except Exception as e:
+            print(f"  Warning: Could not compare {dup.name}: {e}")
+
+    print(f"{'='*50}")
+    print("Deduplication Summary:")
+    print(f"  Duplicate files {'would be ' if dry_run else ''}removed: {total_removed}")
+    print(f"  Space {'freed' if not dry_run else 'that would be freed'}: {total_bytes_saved / 1024 / 1024:.1f} MB")
+
+
 def main():
     """Run the music organizer with configured settings."""
     print("=" * 50)
@@ -981,6 +1061,7 @@ def main():
     print(f"Mode: {'Copy' if COPY_MODE else 'Move'} files")
     print(f"Extract archives: {'Yes' if EXTRACT_ARCHIVES else 'No'}")
     print(f"Process covers: {'Yes' if PROCESS_COVERS else 'No'}")
+    print(f"Deduplicate: {'Yes' if DEDUPLICATE else 'No'}")
     if DRY_RUN:
         print("*** DRY RUN MODE - No changes will be made ***")
 
@@ -1008,6 +1089,10 @@ def main():
             copy_mode=COPY_MODE,
             dry_run=DRY_RUN
         )
+
+    # Deduplicate organized files if enabled
+    if DEDUPLICATE:
+        deduplicate_music(target_dir=TARGET_DIR, dry_run=DRY_RUN)
 
 
 if __name__ == '__main__':
