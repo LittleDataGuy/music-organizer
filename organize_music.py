@@ -43,6 +43,10 @@ PROCESS_COVERS = True
 # Duplicates are detected by file content hash (safe: won't delete unique files)
 DEDUPLICATE = False
 
+# Set to True to rename album subfolders to standardized format:
+#   Composer-WorkType_NoX-Performer  (e.g. Beethoven-Symphony_No5-Karajan)
+RENAME_FOLDERS = False
+
 # =============================================================================
 
 # Optional archive format support
@@ -192,11 +196,25 @@ COMPOSER_TRANSLATIONS = {
     '里赫特': 'Richter',
     '吉列尔斯': 'Gilels',
     '波利尼': 'Pollini',
+    '波里尼': 'Pollini',
     '布伦德尔': 'Brendel',
     '古尔德': 'Gould',
     '海菲兹': 'Heifetz',
     '奥伊斯特拉赫': 'Oistrakh',
     '斯特恩': 'Stern',
+    '朱里尼': 'Giulini',
+    '约胡姆': 'Jochum',
+    '普列特涅夫': 'Pletnev',
+    '卡尔·里希特': 'Richter',
+    '约翰·里希特': 'Richter',
+    '穆拉文斯基': 'Mravinsky',
+    '卡拉斯': 'Callas',
+    '吉利': 'Gigli',
+    '费舍尔': 'Fischer',
+    '内田光子': 'Uchida',
+    '内田': 'Uchida',
+    '王羽佳': 'Yuja Wang',
+    '郎朗': 'Lang Lang',
     '罗斯特罗波维奇': 'Rostropovich',
     '杜普蕾': 'Du Pre',
     '帕尔曼': 'Perlman',
@@ -313,14 +331,152 @@ COMPOSER_ALIASES = {
 # Famous performers - these should not be used as primary artist for organization
 # Instead, we should look for the composer in the text
 PERFORMERS = {
+    # Conductors
     'Karajan', 'Furtwangler', 'Bohm', 'Abbado', 'Celibidache', 'Kleiber',
-    'Klemperer', 'Kempff', 'Argerich', 'Horowitz', 'Rubinstein', 'Richter',
-    'Gilels', 'Pollini', 'Brendel', 'Gould', 'Heifetz', 'Oistrakh',
-    'Stern', 'Rostropovich', 'Du Pre', 'Perlman', 'Mutter', 'Kremer',
+    'Klemperer', 'Fricsay', 'Jochum', 'Kubelik', 'Solti', 'Haitink',
+    'Barenboim', 'Bernstein', 'Giulini', 'Mravinsky', 'Szell', 'Reiner',
+    'Walter', 'Toscanini', 'Monteux', 'Beecham', 'Boult', 'Barbirolli',
+    'Rattle', 'Tennstedt', 'Wand', 'Blomstedt', 'Jarvi', 'Paavo Jarvi',
+    'Mehta', 'Muti', 'Chailly', 'Thielemann', 'Nelsons', 'Currentzis',
+    'Pletnev', 'Feidler', 'Ormandy', 'Stokowski', 'Dorati', 'Kertesz',
+    # Pianists
+    'Kempff', 'Argerich', 'Horowitz', 'Rubinstein', 'Richter', 'Gilels',
+    'Pollini', 'Brendel', 'Gould', 'Ashkenazy', 'Perahia', 'Zimerman',
+    'Pogorelich', 'Kissin', 'Trifonov', 'Sokolov', 'Lupu', 'Schiff',
+    'Uchida', 'Yuja Wang', 'Lang Lang', 'Pletnev', 'Ax', 'Serkin',
+    'Arrau', 'Backhaus', 'Schnabel', 'Fischer',
+    # Violinists
+    'Heifetz', 'Oistrakh', 'Stern', 'Perlman', 'Mutter', 'Kremer',
+    'Zukerman', 'Milstein', 'Menuhin', 'Grumiaux', 'Szeryng', 'Chung',
+    # Cellists
+    'Rostropovich', 'Du Pre', 'Casals', 'Fournier', 'Starker', 'Ma',
+    # Other
     'Amadeus Quartet', 'Zabaleta', 'Fischer-Dieskau', 'Schwarzkopf',
-    'Fricsay', 'Jochum', 'Kubelik', 'Solti', 'Haitink', 'Barenboim',
-    'Zukerman', 'Ashkenazy', 'Perahia', 'Zimerman', 'Pogorelich',
-    'Kissin', 'Lang Lang', 'Trifonov', 'Sokolov', 'Lupu', 'Schiff',
+    'Callas', 'Gigli', 'Pavarotti', 'Domingo', 'Carreras',
+}
+
+
+# =============================================================================
+# Folder Renaming Constants
+# =============================================================================
+
+# Work type keywords → canonical name (multi-word first, then single-word)
+WORK_TYPE_KEYWORDS = [
+    # Instrument + type (check before bare work types)
+    ('String Quartet',    'StringQuartet'),
+    ('String Quintet',    'StringQuintet'),
+    ('String Trio',       'StringTrio'),
+    ('Piano Concerto',    'PianoConcerto'),
+    ('Violin Concerto',   'ViolinConcerto'),
+    ('Cello Concerto',    'CelloConcerto'),
+    ('Clarinet Concerto', 'ClarinetConcerto'),
+    ('Flute Concerto',    'FluteConcerto'),
+    ('Horn Concerto',     'HornConcerto'),
+    ('Oboe Concerto',     'OboeConccerto'),
+    ('Piano Sonata',      'PianoSonata'),
+    ('Violin Sonata',     'ViolinSonata'),
+    ('Cello Sonata',      'CelloSonata'),
+    ('Piano Trio',        'PianoTrio'),
+    ('Piano Quartet',     'PianoQuartet'),
+    ('Piano Quintet',     'PianoQuintet'),
+    ('Piano Works',       'PianoWorks'),
+    ('Organ Works',       'OrganWorks'),
+    # Plural forms before singular (avoid partial match)
+    ('Symphonies',  'Symphony'),
+    ('Symphonie',   'Symphony'),
+    ('Sinfonie',    'Symphony'),
+    ('Sinfonia',    'Symphony'),
+    ('Symphony',    'Symphony'),
+    ('Concertos',   'Concerto'),
+    ('Concerto',    'Concerto'),
+    ('Sonatas',     'Sonata'),
+    ('Sonata',      'Sonata'),
+    ('Quartets',    'Quartet'),
+    ('Quartet',     'Quartet'),
+    ('Quintets',    'Quintet'),
+    ('Quintet',     'Quintet'),
+    ('Overtures',   'Overture'),
+    ('Overture',    'Overture'),
+    ('Serenades',   'Serenade'),
+    ('Serenade',    'Serenade'),
+    ('Variations',  'Variations'),
+    ('Preludes',    'Prelude'),
+    ('Prelude',     'Prelude'),
+    ('Etudes',      'Etude'),
+    ('Etude',       'Etude'),
+    ('Nocturnes',   'Nocturne'),
+    ('Nocturne',    'Nocturne'),
+    ('Ballades',    'Ballade'),
+    ('Ballade',     'Ballade'),
+    ('Waltzes',     'Waltz'),
+    ('Waltz',       'Waltz'),
+    ('Mazurkas',    'Mazurka'),
+    ('Mazurka',     'Mazurka'),
+    ('Polonaises',  'Polonaise'),
+    ('Polonaise',   'Polonaise'),
+    ('Impromptus',  'Impromptu'),
+    ('Impromptu',   'Impromptu'),
+    ('Rhapsodies',  'Rhapsody'),
+    ('Rhapsody',    'Rhapsody'),
+    ('Scherzos',    'Scherzo'),
+    ('Scherzo',     'Scherzo'),
+    ('Fantasias',   'Fantasia'),
+    ('Fantasia',    'Fantasia'),
+    ('Fantasy',     'Fantasia'),
+    ('Suites',      'Suite'),
+    ('Suite',       'Suite'),
+    ('Requiem',     'Requiem'),
+    ('Mass',        'Mass'),
+    ('Passion',     'Passion'),
+    ('Cantatas',    'Cantata'),
+    ('Cantata',     'Cantata'),
+    ('Recital',     'Recital'),
+    ('Works',       'Works'),
+]
+
+# When only a bare number is present (e.g. "Beethoven 5"), default work type
+COMPOSER_BARE_NUMBER_DEFAULT = {
+    'Beethoven':    'Symphony',
+    'Mozart':       'Symphony',
+    'Schubert':     'Symphony',
+    'Schumann':     'Symphony',
+    'Brahms':       'Symphony',
+    'Bruckner':     'Symphony',
+    'Mahler':       'Symphony',
+    'Haydn':        'Symphony',
+    'Tchaikovsky':  'Symphony',
+    'Dvorak':       'Symphony',
+    'Sibelius':     'Symphony',
+    'Shostakovich': 'Symphony',
+    'Prokofiev':    'Symphony',
+    'Nielsen':      'Symphony',
+    'Elgar':        'Symphony',
+    'Gorecki':      'Symphony',
+    'Rachmaninoff': 'Symphony',
+}
+
+# Words to strip as label/format/edition noise
+_LABEL_NOISE_RE = re.compile(
+    r'\b(DG|EMI|Decca|Philips|RCA|CBS|Sony|SACD|HDCD|LP|'
+    r'\d+CD|Boxset|Box\s*Set|Remaster(?:ed)?|\bRM\b|Digital|Stereo|Mono|'
+    r'Vol(?:ume)?\.?\s*\d*)\b',
+    re.IGNORECASE
+)
+
+# Words never to treat as performer names
+_NON_PERFORMER_WORDS = {
+    'st', 'saint', 'matthew', 'luke', 'john', 'mark', 'christmas',
+    'minor', 'major', 'op', 'opus', 'bwv', 'hwv', 'kv', 'woo',
+    'piano', 'violin', 'cello', 'organ', 'flute', 'oboe', 'horn',
+    'string', 'chamber', 'complete', 'anniversary', 'tribute', 'edition',
+    'disc', 'vol', 'volume', 'live', 'studio', 'arr', 'trans',
+    'berlin', 'vienna', 'london', 'paris', 'new', 'york', 'great',
+    'royal', 'national', 'philharmonic', 'philharmoniker', 'orchestra',
+    'ensemble', 'quartet', 'quintet', 'trio', 'duo', 'recital',
+    'recordings', 'recording', 'interview', 'interviews',
+    # Venue / place words
+    'hall', 'carnegie', 'theater', 'theatre', 'auditorium', 'center',
+    'avenue', 'abbey', 'road', 'garden', 'gardens', 'palace',
 }
 
 
@@ -1051,6 +1207,249 @@ def deduplicate_music(target_dir: str, dry_run: bool = False):
     print(f"  Space {'freed' if not dry_run else 'that would be freed'}: {total_bytes_saved / 1024 / 1024:.1f} MB")
 
 
+def extract_work_info(folder_name: str, composer: str) -> tuple:
+    """
+    Parse a folder name and extract structured info for renaming.
+    Returns (work_type, numbers, performers, year, is_complete).
+
+    Pipeline:
+      translate Chinese → split CamelCase → strip noise/labels → extract year
+      → remove composer → detect 'Complete' → detect work type → extract numbers
+      → apply bare-number default → detect performers from remainder
+    """
+    # 1. Translate Chinese text to English
+    text = translate_chinese(folder_name)
+
+    # 2. Strip bracket prefixes like [大禾花] and catalog numbers
+    text = re.sub(r'\[.*?\]', ' ', text)
+    text = re.sub(r'^[\d]+\s+[\d]+-[\d]+\s*', '', text)
+    text = re.sub(r'^[\d]+-[\d]+\s*', '', text)
+    text = re.sub(r'^[\d]{3,}\s+', '', text)
+
+    # 3. Split CamelCase (e.g. BeethovenSymphony → Beethoven Symphony)
+    text = re.sub(r'([a-z])([A-Z])', r'\1 \2', text)
+    text = re.sub(r'([A-Z])([A-Z][a-z])', r'\1 \2', text)
+
+    # 4. Normalize underscores/dots to spaces
+    text = re.sub(r'[_.]', ' ', text)
+
+    # 5. Strip label/format noise BEFORE digit-letter split so "6CD" / "CD1" match whole
+    text = re.sub(r'\bCD\s*\d+\b', ' ', text, flags=re.IGNORECASE)   # CD1, CD 2, etc.
+    text = _LABEL_NOISE_RE.sub(' ', text)
+
+    # 6. Split digit-letter boundaries (e.g. "Sonata8"→"Sonata 8", "4Symphony"→"4 Symphony")
+    text = re.sub(r'([a-zA-Z])(\d)', r'\1 \2', text)
+    text = re.sub(r'(\d)([a-zA-Z])', r'\1 \2', text)
+
+    # 7. Strip remaining untranslated Chinese/non-ASCII characters (replace with space)
+    text = re.sub(r'[^\x00-\x7F]+', ' ', text)
+
+    # 6. Extract year (keep for output, remove from text)
+    year = None
+    year_m = re.search(r'\b(19\d{2}|20\d{2})\b', text)
+    if year_m:
+        year = year_m.group(1)
+        text = text[:year_m.start()] + text[year_m.end():]
+
+    # 7. Remove composer name from text
+    if composer and composer not in ('Classical', 'Unknown Artist', 'Unknown'):
+        text = re.sub(r'\b' + re.escape(composer) + r'\b', ' ', text, flags=re.IGNORECASE)
+
+    # 8. Check for "Complete" modifier
+    is_complete = bool(re.search(r'\bComplete\b', text, re.IGNORECASE))
+    text = re.sub(r'\bComplete\b', ' ', text, flags=re.IGNORECASE)
+
+    # 9. Strip opus/catalog number patterns BEFORE work type detection
+    #    No left word-boundary so "Sonataop38" and "op 38" are both caught
+    text = re.sub(r'op(?:us)?\.?\s*\d+(?:[\s,]+\d+)*', ' ', text, flags=re.IGNORECASE)
+    text = re.sub(r'\b(?:BWV|HWV|KV?|D\.?|Hob)[.\s]*\d+\b', ' ', text, flags=re.IGNORECASE)
+    # Strip standalone "CD" remaining after digit-letter split
+    text = re.sub(r'\bCD\b', ' ', text, flags=re.IGNORECASE)
+
+    text = re.sub(r'\s+', ' ', text).strip()
+
+    # 10. Detect work type — multi-word keywords checked first
+    work_type = None
+    for keyword, canonical in WORK_TYPE_KEYWORDS:
+        pattern = r'\b' + re.escape(keyword) + r'\b'
+        if re.search(pattern, text, re.IGNORECASE):
+            work_type = canonical
+            text = re.sub(pattern, ' ', text, flags=re.IGNORECASE)
+            break
+
+    # 11. Extract work numbers (No.5, No 5, No5)
+    numbers = []
+    for m in re.finditer(r'\bNo[.\s]*(\d+)\b', text, re.IGNORECASE):
+        numbers.append(m.group(1))
+    text = re.sub(r'\bNo[.\s]*\d+\b', ' ', text, flags=re.IGNORECASE)
+
+    # Bare 1–2 digit numbers if no "No." form was found
+    if not numbers:
+        bare = re.findall(r'(?<![.\d])\b(\d{1,2})\b(?![.\d])', text)
+        if bare:
+            numbers = bare
+            text = re.sub(r'(?<![.\d])\b\d{1,2}\b(?![.\d])', ' ', text)
+
+    # 11. Apply per-composer default work type for bare numbers
+    if not work_type and numbers and not is_complete:
+        work_type = COMPOSER_BARE_NUMBER_DEFAULT.get(composer)
+
+    # 12. Detect performers from whatever text remains
+    # Strip common filler words first
+    for filler in ('by', 'with', 'and', 'the', 'von', 'van', 'de', 'at',
+                   'in', 'for', 'op', 'arr', 'live'):
+        text = re.sub(r'\b' + filler + r'\b', ' ', text, flags=re.IGNORECASE)
+    text = re.sub(r'[\-,&]+', ' ', text)
+    text = re.sub(r'\s+', ' ', text).strip()
+
+    performers = []
+    if text:
+        # Prefer exact matches against known PERFORMERS (longest match first)
+        remaining = text
+        for perf in sorted(PERFORMERS, key=len, reverse=True):
+            pattern = r'\b' + re.escape(perf) + r'\b'
+            if re.search(pattern, remaining, re.IGNORECASE):
+                performers.append(perf)
+                remaining = re.sub(pattern, ' ', remaining, flags=re.IGNORECASE)
+
+        # Build extended blocklist: non-performer words + all work type canonical names
+        work_type_names = {canonical.lower() for _, canonical in WORK_TYPE_KEYWORDS}
+        extended_blocklist = _NON_PERFORMER_WORDS | work_type_names
+
+        # Any leftover capitalized tokens not in the blocklist are potential names
+        for token in re.split(r'\s+', remaining):
+            token = token.strip()
+            if (len(token) >= 3
+                    and token[0].isupper()
+                    and token.lower() not in extended_blocklist):
+                performers.append(token)
+
+    return (work_type, numbers, performers, year, is_complete)
+
+
+def generate_folder_name(composer: str, work_type: str | None, numbers: list,
+                         performers: list, year: str | None,
+                         is_complete: bool) -> str:
+    """
+    Assemble the standardized album folder name.
+    Format: Composer-WorkType_NoX_NoY-Performer_Conductor_Year
+    """
+    parts = [composer]
+
+    # Work segment: WorkType_NoX  or  WorkType_Complete
+    work_seg = ''
+    if work_type:
+        work_seg = work_type
+        if is_complete:
+            work_seg += '_Complete'
+        elif numbers:
+            # Format: WorkType_No8_13_14 (single "No" prefix, rest joined with _)
+            work_seg += '_No' + '_'.join(numbers)
+    elif is_complete:
+        work_seg = 'Complete'
+    elif numbers:
+        work_seg = 'No' + '_'.join(numbers)
+
+    if work_seg:
+        parts.append(work_seg)
+
+    # Performer segment: Perf1_Perf2_Year
+    if performers:
+        perf_seg = '_'.join(performers)
+        if year:
+            perf_seg += f'_{year}'
+        parts.append(perf_seg)
+    elif year:
+        parts.append(year)
+
+    return '-'.join(parts)
+
+
+def rename_album_folders(target_dir: str, dry_run: bool = False):
+    """
+    Walk TARGET_DIR/Composer/Album and rename each album subfolder to the
+    standardized format: Composer-WorkType_NoX-Performer
+    """
+    target_path = Path(target_dir).resolve()
+    if not target_path.exists():
+        print(f"Error: Target directory '{target_path}' does not exist.")
+        return
+
+    print(f"\nRenaming album folders in: {target_path}")
+    if dry_run:
+        print("[DRY RUN] No folders will be renamed.\n")
+
+    renamed = 0
+    unchanged = 0
+    errors = 0
+
+    for composer_dir in sorted(target_path.iterdir()):
+        if not composer_dir.is_dir():
+            continue
+
+        composer = composer_dir.name
+        print(f"\n{composer}/")
+
+        for album_dir in sorted(composer_dir.iterdir()):
+            if not album_dir.is_dir():
+                continue
+
+            old_name = album_dir.name
+
+            # For catch-all "Classical" folder try to detect real composer/artist
+            effective_composer = composer
+            if composer in ('Classical', 'Unknown Artist', 'Unknown'):
+                translated = translate_chinese(old_name)
+                detected = detect_composer(translated)
+                if not detected:
+                    # Also check against known performers (e.g. Horowitz folder)
+                    for perf in sorted(PERFORMERS, key=len, reverse=True):
+                        if re.search(r'\b' + re.escape(perf) + r'\b', translated, re.IGNORECASE):
+                            detected = perf
+                            break
+                if detected:
+                    effective_composer = detected
+
+            work_type, numbers, performers, year, is_complete = extract_work_info(
+                old_name, effective_composer
+            )
+            new_name = generate_folder_name(
+                effective_composer, work_type, numbers, performers, year, is_complete
+            )
+            new_name = sanitize_filename(new_name)
+
+            if new_name == old_name:
+                unchanged += 1
+                continue
+
+            new_path = composer_dir / new_name
+
+            if dry_run:
+                print(f"  {old_name}")
+                print(f"  → {new_name}")
+                renamed += 1
+            else:
+                try:
+                    if new_path.exists():
+                        print(f"  SKIP (name conflict): {new_name}")
+                        unchanged += 1
+                        continue
+                    album_dir.rename(new_path)
+                    print(f"  {old_name}")
+                    print(f"  → {new_name}")
+                    renamed += 1
+                except Exception as e:
+                    print(f"  Error renaming '{old_name}': {e}")
+                    errors += 1
+
+    print(f"\n{'='*50}")
+    print("Folder Rename Summary:")
+    print(f"  Renamed:   {renamed}")
+    print(f"  Unchanged: {unchanged}")
+    if errors:
+        print(f"  Errors:    {errors}")
+
+
 def main():
     """Run the music organizer with configured settings."""
     print("=" * 50)
@@ -1062,6 +1461,7 @@ def main():
     print(f"Extract archives: {'Yes' if EXTRACT_ARCHIVES else 'No'}")
     print(f"Process covers: {'Yes' if PROCESS_COVERS else 'No'}")
     print(f"Deduplicate: {'Yes' if DEDUPLICATE else 'No'}")
+    print(f"Rename folders: {'Yes' if RENAME_FOLDERS else 'No'}")
     if DRY_RUN:
         print("*** DRY RUN MODE - No changes will be made ***")
 
@@ -1093,6 +1493,10 @@ def main():
     # Deduplicate organized files if enabled
     if DEDUPLICATE:
         deduplicate_music(target_dir=TARGET_DIR, dry_run=DRY_RUN)
+
+    # Rename album folders to standardized format if enabled
+    if RENAME_FOLDERS:
+        rename_album_folders(target_dir=TARGET_DIR, dry_run=DRY_RUN)
 
 
 if __name__ == '__main__':
