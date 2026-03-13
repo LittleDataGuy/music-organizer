@@ -252,6 +252,7 @@ COMPOSER_TRANSLATIONS = {
     '圆舞曲': 'Waltz',
     '波洛奈兹': 'Polonaise',
     '马祖卡': 'Mazurka',
+    '舞曲': 'Dances',
     '即兴曲': 'Impromptu',
     '狂想曲': 'Rhapsody',
     '第一': 'No.1',
@@ -362,25 +363,36 @@ PERFORMERS = {
 
 # Work type keywords → canonical name (multi-word first, then single-word)
 WORK_TYPE_KEYWORDS = [
-    # Instrument + type (check before bare work types)
-    ('String Quartet',    'StringQuartet'),
-    ('String Quintet',    'StringQuintet'),
-    ('String Trio',       'StringTrio'),
-    ('Piano Concerto',    'PianoConcerto'),
-    ('Violin Concerto',   'ViolinConcerto'),
-    ('Cello Concerto',    'CelloConcerto'),
-    ('Clarinet Concerto', 'ClarinetConcerto'),
-    ('Flute Concerto',    'FluteConcerto'),
-    ('Horn Concerto',     'HornConcerto'),
-    ('Oboe Concerto',     'OboeConccerto'),
-    ('Piano Sonata',      'PianoSonata'),
-    ('Violin Sonata',     'ViolinSonata'),
-    ('Cello Sonata',      'CelloSonata'),
-    ('Piano Trio',        'PianoTrio'),
-    ('Piano Quartet',     'PianoQuartet'),
-    ('Piano Quintet',     'PianoQuintet'),
-    ('Piano Works',       'PianoWorks'),
-    ('Organ Works',       'OrganWorks'),
+    # Instrument + type — plurals first, then singular
+    ('String Quartets',    'StringQuartet'),
+    ('String Quartet',     'StringQuartet'),
+    ('String Quintets',    'StringQuintet'),
+    ('String Quintet',     'StringQuintet'),
+    ('String Trio',        'StringTrio'),
+    ('Piano Concertos',    'PianoConcerto'),
+    ('Piano Concerto',     'PianoConcerto'),
+    ('Violin Concertos',   'ViolinConcerto'),
+    ('Violin Concerto',    'ViolinConcerto'),
+    ('Cello Concertos',    'CelloConcerto'),
+    ('Cello Concerto',     'CelloConcerto'),
+    ('Clarinet Concerto',  'ClarinetConcerto'),
+    ('Flute Concerto',     'FluteConcerto'),
+    ('Horn Concerto',      'HornConcerto'),
+    ('Oboe Concerto',      'OboeConccerto'),
+    ('Piano Sonatas',      'PianoSonata'),
+    ('Piano Sonata',       'PianoSonata'),
+    ('Violin Sonatas',     'ViolinSonata'),
+    ('Violin Sonata',      'ViolinSonata'),
+    ('Cello Sonatas',      'CelloSonata'),
+    ('Cello Sonata',       'CelloSonata'),
+    ('Piano Trios',        'PianoTrio'),
+    ('Piano Trio',         'PianoTrio'),
+    ('Piano Quartet',      'PianoQuartet'),
+    ('Piano Quintet',      'PianoQuintet'),
+    ('Piano Works',        'PianoWorks'),
+    ('Organ Works',        'OrganWorks'),
+    ('Hungarian Dances',   'HungarianDances'),
+    ('Slavonic Dances',    'SlavonicDances'),
     # Plural forms before singular (avoid partial match)
     ('Symphonies',  'Symphony'),
     ('Symphonie',   'Symphony'),
@@ -1241,7 +1253,10 @@ def extract_work_info(folder_name: str, composer: str) -> tuple:
     text = re.sub(r'([a-zA-Z])(\d)', r'\1 \2', text)
     text = re.sub(r'(\d)([a-zA-Z])', r'\1 \2', text)
 
-    # 7. Strip remaining untranslated Chinese/non-ASCII characters (replace with space)
+    # 7. Strip Chinese count measure words (e.g. "21首" = "21 pieces") before
+    #    non-ASCII removal so the number isn't left as a false work number
+    text = re.sub(r'\d+首', ' ', text)
+    # Strip remaining untranslated Chinese/non-ASCII characters (replace with space)
     text = re.sub(r'[^\x00-\x7F]+', ' ', text)
 
     # 6. Extract year (keep for output, remove from text)
@@ -1297,7 +1312,7 @@ def extract_work_info(folder_name: str, composer: str) -> tuple:
     # 12. Detect performers from whatever text remains
     # Strip common filler words first
     for filler in ('by', 'with', 'and', 'the', 'von', 'van', 'de', 'at',
-                   'in', 'for', 'op', 'arr', 'live'):
+                   'in', 'for', 'op', 'opp', 'arr', 'live', 'nos', 'no'):
         text = re.sub(r'\b' + filler + r'\b', ' ', text, flags=re.IGNORECASE)
     text = re.sub(r'[\-,&]+', ' ', text)
     text = re.sub(r'\s+', ' ', text).strip()
@@ -1395,6 +1410,30 @@ def rename_album_folders(target_dir: str, dry_run: bool = False):
                 continue
 
             old_name = album_dir.name
+
+            # Bare disc folders (CD1, CD2, Disc 1 …) — preserve the disc number
+            bare_disc = re.match(r'^(?:CD|Disc)\s*(\d+)$', old_name, re.IGNORECASE)
+            if bare_disc:
+                new_name = sanitize_filename(f"{composer}-CD{bare_disc.group(1)}")
+                if new_name != old_name:
+                    new_path = composer_dir / new_name
+                    if dry_run:
+                        print(f"  {old_name}")
+                        print(f"  → {new_name}")
+                        renamed += 1
+                    else:
+                        try:
+                            if not new_path.exists():
+                                album_dir.rename(new_path)
+                                print(f"  {old_name}  →  {new_name}")
+                                renamed += 1
+                            else:
+                                print(f"  SKIP (name conflict): {new_name}")
+                                unchanged += 1
+                        except Exception as e:
+                            print(f"  Error renaming '{old_name}': {e}")
+                            errors += 1
+                continue
 
             # For catch-all "Classical" folder try to detect real composer/artist
             effective_composer = composer
